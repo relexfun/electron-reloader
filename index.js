@@ -1,6 +1,7 @@
 'use strict';
 const {inspect} = require('util');
 const path = require('path');
+const childProcess = require('child_process');
 const electron = require('electron');
 const chokidar = require('chokidar');
 const isDev = require('electron-is-dev');
@@ -29,6 +30,20 @@ function getMainProcessPaths(topModuleObject, cwd) {
 	getPaths(topModuleObject);
 
 	return paths;
+}
+
+function relaunchApp() {
+	if (process.defaultApp) {
+		// Keep dev-launched apps attached to the terminal across restarts.
+		childProcess.spawn(process.execPath, process.argv.slice(1), {
+			cwd: process.cwd(),
+			stdio: 'inherit'
+		});
+	} else {
+		electron.app.relaunch();
+	}
+
+	electron.app.exit(0);
 }
 
 module.exports = (moduleObject, options = {}) => {
@@ -87,8 +102,7 @@ module.exports = (moduleObject, options = {}) => {
 			// Prevent multiple instances of Electron from being started due to the change
 			// handler being called multiple times before the original instance exits.
 			if (!isRelaunching) {
-				electron.app.relaunch();
-				electron.app.exit(0);
+				relaunchApp();
 			}
 
 			isRelaunching = true;
